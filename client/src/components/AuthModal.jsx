@@ -71,37 +71,37 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
-        className="relative w-full max-w-md border border-[var(--border-strong)] bg-[var(--surface)] p-8 shadow-xl"
+        className="relative w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 shadow-2xl"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center border border-[var(--border)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+          className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="mb-6">
-          <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[var(--accent)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
             Candidate Account
           </p>
-          <h2 id="auth-modal-title" className="mt-1.5 font-display text-2xl font-bold text-[var(--text)]">
+          <h2 id="auth-modal-title" className="mt-1 font-display text-2xl font-bold text-[var(--text)]">
             {isSignUp ? 'Create Account' : 'Sign In'}
           </h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             {isSignUp
-              ? 'Save your resume analyses and track mock interview progress.'
-              : 'Access your saved analyses and past interview rounds.'}
+              ? 'Save your resume reviews and track mock interview progress.'
+              : 'Access your saved reviews and past interview rounds.'}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-500">
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-500">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -121,7 +121,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Jay Gadhavi"
-                  className="w-full border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-3 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-3 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -139,7 +139,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-3 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-3 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
           </div>
@@ -156,7 +156,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-10 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-10 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
               <button
                 type="button"
@@ -172,7 +172,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 flex w-full items-center justify-center gap-2 bg-[var(--text)] py-2.5 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-85 active:scale-[0.99] disabled:opacity-50"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition-opacity hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -192,7 +192,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               setIsSignUp(!isSignUp)
               setError(null)
             }}
-            className="font-semibold text-[var(--text)] underline underline-offset-4"
+            className="font-semibold text-[var(--accent)] underline underline-offset-4"
           >
             {isSignUp ? 'Sign In' : 'Create One'}
           </button>

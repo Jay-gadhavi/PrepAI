@@ -25,6 +25,7 @@ const resumeAnalysisSchema = new mongoose.Schema(
         reason: { type: String }
       }
     ],
+    questions: [{ type: String }],
     readinessScore: { type: Number, default: 70 }
   },
   { timestamps: true }

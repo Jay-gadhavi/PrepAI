@@ -1,12 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
 import gsap from 'gsap'
-import { Trash2, ArrowUpRight, Clock } from 'lucide-react'
+import { Trash2, Clock, X, ArrowUpRight } from 'lucide-react'
 import { API_BASE_URL } from '../api'
 
-export function HistoryPanel({ user, refreshKey, onLoadAnalysis, onNotify }) {
+export function HistoryPanel({
+  isOpen,
+  onClose,
+  user,
+  refreshKey,
+  onLoadAnalysis,
+  onCountChange,
+  onNotify,
+}) {
   const [analyses, setAnalyses] = useState([])
-  const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(false)
+  const drawerRef = useRef(null)
   const listRef = useRef(null)
 
   const prefersReducedMotion =
@@ -16,7 +24,7 @@ export function HistoryPanel({ user, refreshKey, onLoadAnalysis, onNotify }) {
   useEffect(() => {
     if (!user) {
       setAnalyses([])
-      setSessions([])
+      onCountChange?.(0)
       return
     }
 
@@ -30,8 +38,9 @@ export function HistoryPanel({ user, refreshKey, onLoadAnalysis, onNotify }) {
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
-          setAnalyses(data.analyses || [])
-          setSessions(data.sessions || [])
+          const list = data.analyses || []
+          setAnalyses(list)
+          onCountChange?.(list.length)
         }
       })
       .catch((err) => console.error('History fetch error:', err))
@@ -39,13 +48,13 @@ export function HistoryPanel({ user, refreshKey, onLoadAnalysis, onNotify }) {
   }, [user, refreshKey])
 
   useEffect(() => {
-    if (prefersReducedMotion || loading || analyses.length === 0 || !listRef.current) return
+    if (!isOpen || !drawerRef.current || prefersReducedMotion) return
     gsap.fromTo(
-      listRef.current.querySelectorAll('.history-row'),
-      { y: 10, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.35, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' }
+      drawerRef.current,
+      { x: 40, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.25, ease: 'power2.out', clearProps: 'transform,opacity' }
     )
-  }, [analyses.length, loading, prefersReducedMotion])
+  }, [isOpen, prefersReducedMotion])
 
   async function handleDelete(id) {
     const token = localStorage.getItem('prepai_token')
@@ -59,20 +68,23 @@ export function HistoryPanel({ user, refreshKey, onLoadAnalysis, onNotify }) {
       const data = await res.json()
       if (res.ok && data.success) {
         const rowEl = listRef.current?.querySelector(`[data-history-id="${id}"]`)
+        const finalize = () => {
+          setAnalyses((prev) => {
+            const next = prev.filter((a) => a._id !== id)
+            onCountChange?.(next.length)
+            return next
+          })
+        }
         if (rowEl && !prefersReducedMotion) {
           gsap.to(rowEl, {
             x: 16,
             opacity: 0,
-            duration: 0.25,
+            duration: 0.22,
             ease: 'power2.in',
-            onComplete: () => {
-              setAnalyses((prev) => prev.filter((a) => a._id !== id))
-              setSessions((prev) => prev.filter((s) => s.analysisId !== id))
-            },
+            onComplete: finalize,
           })
         } else {
-          setAnalyses((prev) => prev.filter((a) => a._id !== id))
-          setSessions((prev) => prev.filter((s) => s.analysisId !== id))
+          finalize()
         }
         onNotify?.('Saved analysis deleted.')
       }
@@ -82,75 +94,90 @@ export function HistoryPanel({ user, refreshKey, onLoadAnalysis, onNotify }) {
     }
   }
 
-  if (!user) return null
+  if (!isOpen) return null
 
   return (
-    <section id="history" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-      <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
-            Saved History
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Reload past resume analyses or review recent interview scores.
-          </p>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Saved History"
+      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        ref={drawerRef}
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
+          <div>
+            <h2 className="font-display text-base font-bold text-[var(--text)]">
+              Saved Reviews
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Click any past resume analysis to reopen it.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close history drawer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-        <span className="font-mono-tech text-xs text-[var(--text-muted)]">
-          {analyses.length} analyses · {sessions.length} answers
-        </span>
-      </div>
 
-      {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 animate-pulse">
-          <div className="h-32 border border-[var(--border)] bg-[var(--surface)]" />
-          <div className="h-32 border border-[var(--border)] bg-[var(--surface)]" />
-        </div>
-      ) : analyses.length === 0 ? (
-        <div className="border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-10 text-center text-xs text-[var(--text-muted)]">
-          No saved analyses yet. Upload a resume while signed in to save your reports here.
-        </div>
-      ) : (
-        <div ref={listRef} className="divide-y divide-[var(--border)] border border-[var(--border)] bg-[var(--surface)]">
-          {analyses.map((item) => (
-            <div
-              key={item._id}
-              data-history-id={item._id}
-              className="history-row flex flex-wrap items-center justify-between gap-4 px-5 py-4"
-            >
-              <div>
-                <p className="text-sm font-semibold text-[var(--text)]">
-                  {item.fileName || 'resume.pdf'}
-                  {item.targetRole ? ` · ${item.targetRole}` : ''}
-                </p>
-                <p className="mt-1 flex items-center gap-2 font-mono-tech text-[11px] text-[var(--text-muted)]">
-                  <Clock className="h-3 w-3" />
-                  {new Date(item.createdAt).toLocaleDateString()} · Readiness{' '}
-                  {item.readinessScore ?? 70}%
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onLoadAnalysis?.(item)}
-                  className="inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
-                >
-                  Open
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(item._id)}
-                  aria-label="Delete saved analysis"
-                  className="flex h-8 w-8 items-center justify-center border border-[var(--border)] text-[var(--text-muted)] hover:border-red-500/40 hover:text-red-500"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
+        <div className="flex-1 overflow-y-auto p-5">
+          {loading ? (
+            <div className="space-y-3 animate-pulse">
+              <div className="h-16 rounded-xl bg-[var(--surface-muted)]" />
+              <div className="h-16 rounded-xl bg-[var(--surface-muted)]" />
             </div>
-          ))}
+          ) : analyses.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--border)] px-4 py-12 text-center text-xs text-[var(--text-muted)]">
+              No saved reviews yet. Upload a resume while signed in to save it here.
+            </div>
+          ) : (
+            <div ref={listRef} className="space-y-3">
+              {analyses.map((item) => (
+                <div
+                  key={item._id}
+                  data-history-id={item._id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onLoadAnalysis?.(item)
+                      onClose()
+                    }}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)]">
+                      <span className="truncate">{item.fileName || 'resume.pdf'}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 font-mono-tech text-[11px] text-[var(--text-muted)]">
+                      <Clock className="h-3 w-3" />
+                      {new Date(item.createdAt).toLocaleDateString()} · {item.readinessScore ?? 70}%
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item._id)}
+                    aria-label="Delete saved analysis"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:border-red-500/40 hover:text-red-500"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-    </section>
+      </div>
+    </div>
   )
 }

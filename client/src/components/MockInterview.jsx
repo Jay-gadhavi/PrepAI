@@ -1,20 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import {
-  Terminal,
-  Mic,
+  MessageSquare,
   Send,
   Check,
   ChevronRight,
   Loader2,
-  MicOff,
-  Upload,
   AlertCircle,
   Copy,
 } from 'lucide-react'
 import { API_BASE_URL } from '../api'
 
-export function MockInterview({ questions, analysisId, onNotify }) {
+export function MockInterview({ questions, analysisId, onNotify, onGoToUpload }) {
   const activeQuestions = Array.isArray(questions) ? questions : []
   const hasQuestions = activeQuestions.length > 0
   const [currentIdx, setCurrentIdx] = useState(0)
@@ -26,16 +23,14 @@ export function MockInterview({ questions, analysisId, onNotify }) {
   const [verdict, setVerdict] = useState(null)
   const [feedback, setFeedback] = useState([])
   const [copiedFeedback, setCopiedFeedback] = useState(false)
-  const [isListening, setIsListening] = useState(false)
-  const [recognition, setRecognition] = useState(null)
   const [roundResults, setRoundResults] = useState([])
   const [roundSummary, setRoundSummary] = useState(null)
   const [isSummarizing, setIsSummarizing] = useState(false)
   const [displayScore, setDisplayScore] = useState(0)
+
   const scorecardRef = useRef(null)
   const scoreBarRef = useRef(null)
   const questionRef = useRef(null)
-  const micBtnRef = useRef(null)
   const summaryRef = useRef(null)
 
   const prefersReducedMotion =
@@ -55,45 +50,6 @@ export function MockInterview({ questions, analysisId, onNotify }) {
     setRoundResults([])
     setRoundSummary(null)
   }, [questions])
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-      if (SpeechRecognition) {
-        const rec = new SpeechRecognition()
-        rec.continuous = true
-        rec.interimResults = false
-        rec.lang = 'en-US'
-
-        rec.onresult = (event) => {
-          let transcript = ''
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            if (event.results[i].isFinal) {
-              transcript += event.results[i][0].transcript
-            }
-          }
-          const trimmedTranscript = transcript.trim()
-          if (trimmedTranscript) {
-            setAnswer((prev) => (prev ? `${prev} ${trimmedTranscript}` : trimmedTranscript))
-          }
-        }
-
-        rec.onerror = () => {
-          setIsListening(false)
-        }
-
-        rec.onend = () => {
-          setIsListening(false)
-        }
-
-        setRecognition(rec)
-
-        return () => {
-          rec.stop()
-        }
-      }
-    }
-  }, [])
 
   useEffect(() => {
     if (submitted && scorecardRef.current) {
@@ -136,23 +92,6 @@ export function MockInterview({ questions, analysisId, onNotify }) {
   }, [currentIdx, hasQuestions, prefersReducedMotion])
 
   useEffect(() => {
-    if (prefersReducedMotion || !micBtnRef.current) return
-    if (isListening) {
-      const tween = gsap.to(micBtnRef.current, {
-        opacity: 0.65,
-        duration: 0.6,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      })
-      return () => {
-        tween.kill()
-        if (micBtnRef.current) gsap.set(micBtnRef.current, { opacity: 1 })
-      }
-    }
-  }, [isListening, prefersReducedMotion])
-
-  useEffect(() => {
     if (prefersReducedMotion || !roundSummary || !summaryRef.current) return
     gsap.fromTo(
       summaryRef.current.querySelectorAll('.summary-col'),
@@ -161,26 +100,8 @@ export function MockInterview({ questions, analysisId, onNotify }) {
     )
   }, [roundSummary, prefersReducedMotion])
 
-  function toggleVoice() {
-    if (!recognition) {
-      onNotify?.('Speech recognition is not supported in this browser. Please type your answer.')
-      return
-    }
-    if (isListening) {
-      recognition.stop()
-      setIsListening(false)
-    } else {
-      recognition.start()
-      setIsListening(true)
-    }
-  }
-
   async function handleSubmit() {
     if (!answer.trim() || isEvaluating) return
-    if (isListening && recognition) {
-      recognition.stop()
-      setIsListening(false)
-    }
     setIsEvaluating(true)
     setEvalError(null)
     setSubmitted(false)
@@ -197,7 +118,7 @@ export function MockInterview({ questions, analysisId, onNotify }) {
         headers,
         body: JSON.stringify({
           question: currentQuestion,
-          answer: answer,
+          answer,
           analysisId: analysisId || null,
         }),
       })
@@ -233,10 +154,6 @@ export function MockInterview({ questions, analysisId, onNotify }) {
   }
 
   function handleNextQuestion() {
-    if (isListening && recognition) {
-      recognition.stop()
-      setIsListening(false)
-    }
     setSubmitted(false)
     setAnswer('')
     setScore(null)
@@ -283,67 +200,53 @@ export function MockInterview({ questions, analysisId, onNotify }) {
 
   if (!hasQuestions) {
     return (
-      <section id="practice" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <div className="mb-8 border-b border-[var(--border)] pb-4">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
-            Mock Interview Terminal
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Tailored technical and behavioral rounds with live scoring.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-center justify-center border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-14 text-center">
-          <Terminal className="mb-3 h-6 w-6 text-[var(--text-muted)]" />
-          <p className="font-display text-base font-semibold text-[var(--text)]">
-            Upload your resume to unlock tailored questions
-          </p>
-          <p className="mt-1.5 max-w-md text-xs text-[var(--text-muted)]">
-            Once your PDF is analyzed, role-specific technical and HR questions will load here automatically.
-          </p>
-          <a
-            href="#upload-section"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-            }}
-            className="mt-5 inline-flex items-center gap-2 bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-85"
+      <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-16 text-center shadow-sm">
+        <MessageSquare className="mx-auto mb-3 h-8 w-8 text-[var(--text-muted)]" />
+        <h2 className="font-display text-lg font-semibold text-[var(--text)]">
+          No interview questions loaded yet
+        </h2>
+        <p className="mx-auto mt-1.5 max-w-md text-xs text-[var(--text-muted)]">
+          Upload a PDF resume (or try the sample) in Stage 1 to generate role-specific technical and behavioral questions.
+        </p>
+        {onGoToUpload && (
+          <button
+            type="button"
+            onClick={onGoToUpload}
+            className="mt-5 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition-opacity hover:opacity-90"
           >
-            <Upload className="h-3.5 w-3.5" />
-            Upload Resume
-          </a>
-        </div>
-      </section>
+            Go to Upload
+          </button>
+        )}
+      </div>
     )
   }
 
   return (
-    <section id="practice" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-      <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
-            Mock Interview Terminal
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Tailored to your uploaded resume · Press <kbd className="border border-[var(--border)] px-1.5 py-0.5 font-mono-tech text-[11px]">Ctrl + Enter</kbd> to submit.
-          </p>
-        </div>
-        <span className="font-mono-tech text-xs text-[var(--accent)]">
-          Question {currentIdx + 1} of {activeQuestions.length}
-        </span>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* Main 1-on-1 Interview Room Card */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Question + Response */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <span className="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--accent)]">
+              Question {currentIdx + 1} of {activeQuestions.length}
+            </span>
+            <span className="text-[11px] text-[var(--text-muted)]">
+              <kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono-tech">
+                Ctrl + Enter
+              </kbd>{' '}
+              to submit
+            </span>
+          </div>
 
-      <div className="grid border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
-        {/* Question + Response */}
-        <div className="border-b border-[var(--border)] p-6 lg:col-span-7 lg:border-r lg:border-b-0">
-          <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
-            Prompt
-          </p>
-          <p ref={questionRef} className="mt-2 text-base font-medium leading-relaxed text-[var(--text)]">
+          <p
+            ref={questionRef}
+            className="mt-5 font-display text-lg font-semibold leading-relaxed text-[var(--text)]"
+          >
             {currentQuestion}
           </p>
 
-          <div className="mt-6">
+          <div className="mt-5">
             <textarea
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
@@ -353,38 +256,24 @@ export function MockInterview({ questions, analysisId, onNotify }) {
                   handleSubmit()
                 }
               }}
-              rows={6}
-              placeholder="Write your technical or STAR response here, or use voice dictation…"
-              className="w-full resize-none border border-[var(--border)] bg-[var(--bg)] p-4 text-sm leading-relaxed text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
+              rows={7}
+              placeholder="Write your technical or STAR response here…"
+              className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm leading-relaxed text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
 
             {evalError && (
-              <div className="mt-3 flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs text-red-500">
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-500">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{evalError}</span>
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <button
-                ref={micBtnRef}
-                type="button"
-                onClick={toggleVoice}
-                className={`inline-flex items-center gap-2 border px-4 py-2 text-xs font-semibold transition-colors active:scale-[0.98] ${
-                  isListening
-                    ? 'border-red-500 bg-red-500/10 text-red-500'
-                    : 'border-[var(--border-strong)] bg-[var(--surface-muted)] text-[var(--text)] hover:border-[var(--text)]'
-                }`}
-              >
-                {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                {isListening ? 'Stop Dictation' : 'Voice Answer'}
-              </button>
-
+            <div className="mt-4 flex items-center justify-end">
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={isEvaluating || !answer.trim()}
-                className="inline-flex items-center gap-2 bg-[var(--text)] px-5 py-2 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-85 active:scale-[0.98] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
               >
                 {isEvaluating ? (
                   <>
@@ -402,46 +291,55 @@ export function MockInterview({ questions, analysisId, onNotify }) {
           </div>
         </div>
 
-        {/* Scorecard */}
-        <div className="p-6 lg:col-span-5">
+        {/* Right: Evaluation Scorecard */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm lg:col-span-5">
           <div className="flex items-center justify-between">
-            <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
-              Evaluation Scorecard
-            </p>
+            <h3 className="font-display text-sm font-bold text-[var(--text)]">
+              Live Feedback
+            </h3>
             {submitted && feedback.length > 0 && (
               <button
                 type="button"
                 onClick={handleCopyFeedback}
-                className="inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
               >
-                {copiedFeedback ? <Check className="h-3 w-3 text-[var(--accent)]" /> : <Copy className="h-3 w-3" />}
-                {copiedFeedback ? 'Copied' : 'Copy'}
+                {copiedFeedback ? (
+                  <>
+                    <Check className="h-3 w-3 text-[var(--success)]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy
+                  </>
+                )}
               </button>
             )}
           </div>
 
           {isEvaluating ? (
             <div className="mt-6 space-y-3 animate-pulse">
-              <div className="h-10 w-24 bg-[var(--surface-muted)]" />
-              <div className="h-1.5 w-full bg-[var(--surface-muted)]" />
-              <div className="h-3 w-full bg-[var(--surface-muted)]" />
-              <div className="h-3 w-5/6 bg-[var(--surface-muted)]" />
-              <div className="h-3 w-4/6 bg-[var(--surface-muted)]" />
+              <div className="h-10 w-24 rounded-lg bg-[var(--surface-muted)]" />
+              <div className="h-2 w-full rounded-full bg-[var(--surface-muted)]" />
+              <div className="h-3 w-full rounded bg-[var(--surface-muted)]" />
+              <div className="h-3 w-5/6 rounded bg-[var(--surface-muted)]" />
+              <div className="h-3 w-4/6 rounded bg-[var(--surface-muted)]" />
             </div>
           ) : submitted && score !== null ? (
             <div ref={scorecardRef} className="mt-5">
               <div className="flex items-baseline justify-between">
-                <span className="font-mono-tech text-4xl font-bold text-[var(--text)]">
+                <span className="font-display text-4xl font-bold text-[var(--text)]">
                   {displayScore}%
                 </span>
                 {verdict && (
                   <span
-                    className={`font-mono-tech text-xs font-semibold uppercase ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
                       score >= 75
-                        ? 'text-[var(--accent)]'
+                        ? 'bg-[var(--success-soft)] text-[var(--success)]'
                         : score >= 50
-                        ? 'text-amber-500'
-                        : 'text-red-500'
+                        ? 'bg-amber-500/10 text-amber-500'
+                        : 'bg-red-500/10 text-red-500'
                     }`}
                   >
                     {verdict}
@@ -449,11 +347,11 @@ export function MockInterview({ questions, analysisId, onNotify }) {
                 )}
               </div>
 
-              <div className="mt-3 h-1.5 w-full bg-[var(--surface-muted)]">
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
                 <div
                   ref={scoreBarRef}
-                  className={`h-full ${
-                    score >= 75 ? 'bg-[var(--accent)]' : score >= 50 ? 'bg-amber-500' : 'bg-red-500'
+                  className={`h-full rounded-full ${
+                    score >= 75 ? 'bg-[var(--success)]' : score >= 50 ? 'bg-amber-500' : 'bg-red-500'
                   }`}
                   style={{ width: `${score}%` }}
                 />
@@ -472,7 +370,7 @@ export function MockInterview({ questions, analysisId, onNotify }) {
                 <button
                   type="button"
                   onClick={handleNextQuestion}
-                  className="flex w-full items-center justify-center gap-1.5 border border-[var(--border-strong)] bg-[var(--surface-muted)] py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--text)]"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--border-strong)]"
                 >
                   Next Question
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -483,7 +381,7 @@ export function MockInterview({ questions, analysisId, onNotify }) {
                     type="button"
                     onClick={handleFinishRound}
                     disabled={isSummarizing}
-                    className="flex w-full items-center justify-center gap-1.5 bg-[var(--text)] py-2 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-85 disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--text)] py-2.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                     {isSummarizing
                       ? 'Generating Summary…'
@@ -493,8 +391,8 @@ export function MockInterview({ questions, analysisId, onNotify }) {
               </div>
             </div>
           ) : (
-            <div className="mt-6 border border-dashed border-[var(--border)] px-4 py-12 text-center text-xs text-[var(--text-muted)]">
-              Submit your answer to receive real-time scoring and STAR feedback.
+            <div className="mt-6 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-14 text-center text-xs text-[var(--text-muted)]">
+              Submit your response to see real-time scoring and STAR coaching notes.
             </div>
           )}
         </div>
@@ -502,14 +400,17 @@ export function MockInterview({ questions, analysisId, onNotify }) {
 
       {/* Round Summary */}
       {roundSummary && (
-        <div ref={summaryRef} className="mt-6 border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div
+          ref={summaryRef}
+          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
             <div>
-              <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+              <p className="text-xs font-medium text-[var(--text-muted)]">
                 Interview Round Summary
               </p>
-              <h3 className="mt-1 font-display text-2xl font-bold text-[var(--text)]">
-                {roundSummary.verdict} — {roundSummary.overallScore}%
+              <h3 className="mt-0.5 font-display text-2xl font-bold text-[var(--text)]">
+                {roundSummary.verdict} · {roundSummary.overallScore}%
               </h3>
             </div>
             <button
@@ -519,14 +420,15 @@ export function MockInterview({ questions, analysisId, onNotify }) {
                 setRoundResults([])
                 handleNextQuestion()
               }}
-              className="border border-[var(--border-strong)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-muted)]"
+              className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)]"
             >
               Start New Round
             </button>
           </div>
+
           <div className="mt-5 grid gap-6 md:grid-cols-3">
             <div className="summary-col">
-              <p className="mb-2 font-mono-tech text-xs font-semibold uppercase text-[var(--accent)]">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--success)]">
                 Strengths
               </p>
               <ul className="space-y-1.5 text-xs text-[var(--text-muted)]">
@@ -536,7 +438,7 @@ export function MockInterview({ questions, analysisId, onNotify }) {
               </ul>
             </div>
             <div className="summary-col">
-              <p className="mb-2 font-mono-tech text-xs font-semibold uppercase text-amber-500">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-500">
                 Improvements
               </p>
               <ul className="space-y-1.5 text-xs text-[var(--text-muted)]">
@@ -546,7 +448,7 @@ export function MockInterview({ questions, analysisId, onNotify }) {
               </ul>
             </div>
             <div className="summary-col">
-              <p className="mb-2 font-mono-tech text-xs font-semibold uppercase text-[var(--text)]">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
                 Next Steps
               </p>
               <ul className="space-y-1.5 text-xs text-[var(--text-muted)]">
@@ -558,6 +460,6 @@ export function MockInterview({ questions, analysisId, onNotify }) {
           </div>
         </div>
       )}
-    </section>
+    </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import gsap from 'gsap'
-import { UploadCloud, FileText, Loader2, AlertCircle, Eye, EyeOff, Copy, Check } from 'lucide-react'
+import { UploadCloud, FileText, Loader2, AlertCircle, Sparkles } from 'lucide-react'
 import { API_BASE_URL } from '../api'
 
 export function ResumeUpload({
@@ -8,24 +8,22 @@ export function ResumeUpload({
   onAnalysisComplete,
   onError,
   onNotify,
+  onTrySample,
   isAnalyzing = false,
 }) {
   const [dragging, setDragging] = useState(false)
   const [fileName, setFileName] = useState(null)
-  const [extractedPreview, setExtractedPreview] = useState(null)
-  const [showPreview, setShowPreview] = useState(false)
-  const [copiedText, setCopiedText] = useState(false)
   const [loadingStep, setLoadingStep] = useState(null)
   const [errorMsg, setErrorMsg] = useState(null)
   const [targetRole, setTargetRole] = useState('')
   const [jobDescription, setJobDescription] = useState('')
   const [interviewMode, setInterviewMode] = useState('mixed')
   const [difficulty, setDifficulty] = useState('mid')
+
   const inputRef = useRef(null)
   const progressRef = useRef(null)
   const dropzoneRef = useRef(null)
   const scanLineRef = useRef(null)
-  const previewDrawerRef = useRef(null)
   const checkPathRef = useRef(null)
 
   const prefersReducedMotion =
@@ -70,21 +68,11 @@ export function ResumeUpload({
     )
   }, [fileName, loadingStep, errorMsg, prefersReducedMotion])
 
-  useEffect(() => {
-    if (prefersReducedMotion || !showPreview || !previewDrawerRef.current) return
-    gsap.fromTo(
-      previewDrawerRef.current,
-      { height: 0, opacity: 0 },
-      { height: 'auto', opacity: 1, duration: 0.3, ease: 'power2.out', clearProps: 'height' }
-    )
-  }, [showPreview, prefersReducedMotion])
-
   async function handleFiles(files) {
     if (!files || files.length === 0) return
     const file = files[0]
     setFileName(file.name)
     setErrorMsg(null)
-    setExtractedPreview(null)
 
     if (onAnalysisStart) onAnalysisStart()
 
@@ -105,9 +93,7 @@ export function ResumeUpload({
       }
 
       const extractedText = uploadData.extractedText
-      setExtractedPreview(extractedText)
-
-      setLoadingStep('Running AI skill-gap analysis & question generation…')
+      setLoadingStep('Reviewing skills, ATS bullets & preparing interview…')
 
       const token = localStorage.getItem('prepai_token')
       const headers = { 'Content-Type': 'application/json' }
@@ -157,11 +143,21 @@ export function ResumeUpload({
         }
       }
 
+      if (analyzeData.analysisId && parsedQuestions.length > 0) {
+        fetch(`${API_BASE_URL}/api/history/${analyzeData.analysisId}/questions`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ questions: parsedQuestions }),
+        }).catch((err) => console.warn('Failed to persist questions:', err))
+      }
+
       setLoadingStep(null)
-      onNotify?.(`Analyzed "${file.name}" — skill dossier and ${parsedQuestions.length} questions ready.`)
+      onNotify?.(`Review ready for "${file.name}" (${parsedQuestions.length} questions generated).`)
 
       if (onAnalysisComplete) {
         onAnalysisComplete({
+          fileName: file.name,
+          targetRole,
           extractedText,
           analysis: analyzeData.analysis,
           analysisId: analyzeData.analysisId,
@@ -178,88 +174,19 @@ export function ResumeUpload({
     }
   }
 
-  function handleCopyExtracted(e) {
-    e.stopPropagation()
-    if (!extractedPreview) return
-    navigator.clipboard?.writeText(extractedPreview)
-    setCopiedText(true)
-    onNotify?.('Extracted resume text copied to clipboard.')
-    setTimeout(() => setCopiedText(false), 2000)
-  }
-
   return (
-    <section id="upload-section" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-      <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
-            Resume &amp; Role Context
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Optionally specify your target role and job description for tighter skill-gap matching.
-          </p>
-        </div>
-        <span className="font-mono-tech text-xs text-[var(--text-muted)]">
-          PDF up to 10MB
-        </span>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="text-center">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
+          Review your resume &amp; rehearse the interview
+        </h1>
+        <p className="mx-auto mt-2.5 max-w-xl text-sm leading-relaxed text-[var(--text-muted)]">
+          Upload a PDF resume to get inline bullet rewrites, job-description skill matching, and a
+          tailored mock interview.
+        </p>
       </div>
 
-      {/* Role & Interview Configuration */}
-      <div className="mb-4 grid gap-4 border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-3">
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
-            Target Role (Optional)
-          </label>
-          <input
-            type="text"
-            value={targetRole}
-            onChange={(e) => setTargetRole(e.target.value)}
-            placeholder="e.g. Frontend Developer Intern"
-            className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
-            Interview Mode
-          </label>
-          <select
-            value={interviewMode}
-            onChange={(e) => setInterviewMode(e.target.value)}
-            className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] focus:border-[var(--text)] focus:outline-none"
-          >
-            <option value="mixed">Mixed (Technical + HR)</option>
-            <option value="technical">Technical Only</option>
-            <option value="hr">HR / Behavioral Only</option>
-          </select>
-        </div>
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
-            Difficulty Level
-          </label>
-          <select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value)}
-            className="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] focus:border-[var(--text)] focus:outline-none"
-          >
-            <option value="junior">Junior / Intern</option>
-            <option value="mid">Mid-Level</option>
-            <option value="senior">Senior</option>
-          </select>
-        </div>
-        <div className="sm:col-span-3">
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
-            Job Description (Optional)
-          </label>
-          <textarea
-            rows={2}
-            value={jobDescription}
-            onChange={(e) => setJobDescription(e.target.value)}
-            placeholder="Paste key requirements from the job posting to benchmark missing skills and ATS keywords..."
-            className="w-full resize-none border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Dropzone */}
+      {/* Dropzone Card */}
       <div
         ref={dropzoneRef}
         role="button"
@@ -282,21 +209,21 @@ export function ResumeUpload({
             handleFiles(e.dataTransfer.files)
           }
         }}
-        className={`relative flex cursor-pointer flex-col items-center justify-center border border-dashed px-6 py-14 text-center transition-colors ${
+        className={`relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed px-6 py-12 text-center shadow-sm transition-colors ${
           dragging
             ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-            : 'border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--text)]'
+            : 'border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent)]'
         }`}
       >
         {(loadingStep || isAnalyzing) && (
           <>
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-[var(--surface-muted)]">
+            <div className="absolute inset-x-0 top-0 h-1 bg-[var(--surface-muted)]">
               <div ref={progressRef} className="h-full w-full bg-[var(--accent)]" />
             </div>
             <div
               ref={scanLineRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[var(--accent)]/50"
+              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-[var(--accent)]/40"
             />
           </>
         )}
@@ -306,16 +233,19 @@ export function ResumeUpload({
           type="file"
           accept="application/pdf"
           className="sr-only"
-          onChange={(e) => handleFiles(e.target.files)}
+          onChange={(e) => {
+            handleFiles(e.target.files)
+            e.target.value = ''
+          }}
         />
 
         {loadingStep || isAnalyzing ? (
           <>
-            <Loader2 className="mb-4 h-7 w-7 animate-spin text-[var(--accent)]" />
-            <p className="font-display text-lg font-semibold text-[var(--text)]">
-              Analyzing Resume…
+            <Loader2 className="mb-3 h-8 w-8 animate-spin text-[var(--accent)]" />
+            <p className="font-display text-base font-semibold text-[var(--text)]">
+              Analyzing your resume…
             </p>
-            <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               {loadingStep || 'Processing with AI…'}
             </p>
           </>
@@ -328,71 +258,35 @@ export function ResumeUpload({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="mb-3 h-7 w-7 text-[var(--accent)]"
+              className="mb-3 h-8 w-8 text-[var(--success)]"
               aria-hidden="true"
             >
-              <circle cx="12" cy="12" r="10" className="opacity-30" />
+              <circle cx="12" cy="12" r="10" className="opacity-25" />
               <path ref={checkPathRef} d="m8.5 12.5 2.5 2.5 5-5" />
             </svg>
             <p className="flex items-center gap-2 font-display text-base font-semibold text-[var(--text)]">
-              <FileText className="h-4 w-4 text-[var(--text-muted)]" />
+              <FileText className="h-4 w-4 text-[var(--accent)]" />
               {fileName}
             </p>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Parsed &amp; analyzed. Click or drop another PDF to re-run.
+              Click or drop a different PDF to re-analyze.
             </p>
-
-            {extractedPreview && (
-              <div className="mt-4 flex flex-col items-center">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setShowPreview(!showPreview)
-                    }}
-                    className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
-                  >
-                    {showPreview ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    {showPreview ? 'Hide Extracted Text' : 'Preview Extracted Text'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyExtracted}
-                    className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
-                  >
-                    {copiedText ? <Check className="h-3.5 w-3.5 text-[var(--accent)]" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copiedText ? 'Copied' : 'Copy Text'}
-                  </button>
-                </div>
-
-                {showPreview && (
-                  <div
-                    ref={previewDrawerRef}
-                    onClick={(e) => e.stopPropagation()}
-                    className="mt-4 max-h-56 w-full max-w-3xl overflow-y-auto border border-[var(--border)] bg-[var(--bg)] p-4 text-left font-mono-tech text-xs text-[var(--text-muted)]"
-                  >
-                    <pre className="whitespace-pre-wrap">{extractedPreview}</pre>
-                  </div>
-                )}
-              </div>
-            )}
           </>
         ) : (
           <>
-            <UploadCloud className="mb-4 h-7 w-7 text-[var(--text-muted)]" strokeWidth={1.75} />
-            <p className="font-display text-lg font-semibold text-[var(--text)]">
-              Drag &amp; drop your resume PDF
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <UploadCloud className="h-6 w-6" strokeWidth={1.75} />
+            </span>
+            <p className="font-display text-base font-semibold text-[var(--text)]">
+              Drop your resume PDF here, or{' '}
+              <span className="text-[var(--accent)] underline underline-offset-4">browse</span>
             </p>
-            <p className="mt-1.5 text-xs text-[var(--text-muted)]">
-              or{' '}
-              <span className="font-semibold text-[var(--text)] underline underline-offset-4">
-                browse local files
-              </span>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              Supports standard PDF resumes up to 10MB
             </p>
 
             {errorMsg && (
-              <div className="mt-4 flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-500">
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-500">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
@@ -400,6 +294,80 @@ export function ResumeUpload({
           </>
         )}
       </div>
-    </section>
+
+      {/* Role & Job Description Options */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-[var(--text)]">
+            Optional: Tailor to a specific role
+          </p>
+          {onTrySample && (
+            <button
+              type="button"
+              onClick={onTrySample}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Preview with sample resume
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+              Target Role
+            </label>
+            <input
+              type="text"
+              value={targetRole}
+              onChange={(e) => setTargetRole(e.target.value)}
+              placeholder="e.g. Frontend Intern"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+              Interview Mode
+            </label>
+            <select
+              value={interviewMode}
+              onChange={(e) => setInterviewMode(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+            >
+              <option value="mixed">Mixed (Tech + HR)</option>
+              <option value="technical">Technical Only</option>
+              <option value="hr">HR / Behavioral</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+              Experience Level
+            </label>
+            <select
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+            >
+              <option value="junior">Junior / Intern</option>
+              <option value="mid">Mid-Level</option>
+              <option value="senior">Senior</option>
+            </select>
+          </div>
+          <div className="sm:col-span-3">
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+              Job Description (for skill-gap &amp; ATS keyword matching)
+            </label>
+            <textarea
+              rows={2}
+              value={jobDescription}
+              onChange={(e) => setJobDescription(e.target.value)}
+              placeholder="Paste key requirements from the job posting…"
+              className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

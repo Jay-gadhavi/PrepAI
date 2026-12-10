@@ -1,67 +1,66 @@
 import { useState } from 'react'
-import { Menu, X, Sun, Moon, LogOut, User as UserIcon } from 'lucide-react'
+import { FileCheck2, Sun, Moon, LogOut, User as UserIcon, History, Menu, X } from 'lucide-react'
 
-const links = [
-  { label: 'Upload', href: '#upload-section' },
-  { label: 'Analysis', href: '#dashboard' },
-  { label: 'Interview', href: '#practice' },
-  { label: 'FAQ', href: '#faq' },
-]
-
-export function Navbar({ theme, onToggleTheme, user, onOpenAuth, onLogout }) {
-  const [open, setOpen] = useState(false)
+export function Navbar({
+  theme,
+  onToggleTheme,
+  user,
+  onOpenAuth,
+  onLogout,
+  onOpenHistory,
+  historyCount = 0,
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--bg)]">
+    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 
       <nav
         aria-label="Primary"
-        className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4"
+        className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-5"
       >
-        <a href="#home" className="flex items-center gap-2.5">
-          <span className="inline-block h-2.5 w-2.5 bg-[var(--accent)]" />
-          <span className="font-display text-base font-bold tracking-tight text-[var(--text)]">
+        <a href="#main-content" className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] shadow-xs">
+            <FileCheck2 className="h-4 w-4" strokeWidth={2.2} />
+          </span>
+          <span className="font-display text-lg font-bold tracking-tight text-[var(--text)]">
             PrepAI
           </span>
         </a>
 
-        <div className="hidden items-center gap-6 md:flex">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
-            >
-              {link.label}
-            </a>
-          ))}
+        <div className="flex items-center gap-2">
           {user && (
-            <a
-              href="#history"
-              className="text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="hidden items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] sm:inline-flex"
             >
+              <History className="h-3.5 w-3.5 text-[var(--accent)]" />
               History
-            </a>
+              {historyCount > 0 && (
+                <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--accent)]">
+                  {historyCount}
+                </span>
+              )}
+            </button>
           )}
-        </div>
 
-        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title="Toggle theme (T)"
-            className="flex h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)] active:scale-95"
           >
-            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
           {user ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:inline-flex">
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)]">
                 <UserIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
                 {user.name}
               </span>
@@ -70,16 +69,16 @@ export function Navbar({ theme, onToggleTheme, user, onOpenAuth, onLogout }) {
                 onClick={onLogout}
                 title="Sign Out"
                 aria-label="Sign Out"
-                className="flex h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:border-red-500/40 hover:text-red-500 active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] transition-colors hover:border-red-500/40 hover:text-red-500 active:scale-95"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="hidden border border-[var(--text)] bg-[var(--text)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-85 active:scale-[0.98] sm:inline-block"
+              className="hidden rounded-lg bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 active:scale-[0.98] sm:inline-block"
             >
               Sign In
             </button>
@@ -87,48 +86,52 @@ export function Navbar({ theme, onToggleTheme, user, onOpenAuth, onLogout }) {
 
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="flex h-8 w-8 items-center justify-center border border-[var(--border)] text-[var(--text)] md:hidden"
-            aria-label="Toggle navigation menu"
-            aria-expanded={open}
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Toggle menu"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text)] sm:hidden"
           >
-            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </nav>
 
-      {open && (
-        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-4 md:hidden">
+      {mobileOpen && (
+        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3 sm:hidden">
           <div className="flex flex-col gap-2">
-            {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="py-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
-              >
-                {link.label}
-              </a>
-            ))}
-            {user && (
-              <a
-                href="#history"
-                onClick={() => setOpen(false)}
-                className="py-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
-              >
-                History
-              </a>
-            )}
-            {!user && (
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false)
+                    onOpenHistory?.()
+                  }}
+                  className="flex items-center justify-between rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text)]"
+                >
+                  <span>Saved History</span>
+                  <span className="font-mono-tech text-[var(--accent)]">{historyCount}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false)
+                    onLogout()
+                  }}
+                  className="rounded-lg border border-red-500/30 px-3 py-2 text-left text-xs font-medium text-red-500"
+                >
+                  Sign Out ({user.name})
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
                 onClick={() => {
-                  setOpen(false)
+                  setMobileOpen(false)
                   onOpenAuth()
                 }}
-                className="mt-2 bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--bg)]"
+                className="rounded-lg bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--bg)]"
               >
-                Sign In / Register
+                Sign In / Create Account
               </button>
             )}
           </div>

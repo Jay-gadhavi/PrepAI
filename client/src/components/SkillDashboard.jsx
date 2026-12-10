@@ -1,37 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, Copy, Upload, AlertTriangle } from 'lucide-react'
+import { Check, Copy, FileText, ArrowRight, AlertCircle, Sparkles } from 'lucide-react'
 
 function categorizeSkills(rawSkills) {
   if (!rawSkills || rawSkills.length === 0) return []
 
   const domains = [
     {
-      name: 'Frontend Architecture',
+      name: 'Frontend & UI',
       keywords: ['react', 'html', 'css', 'javascript', 'typescript', 'tailwind', 'redux', 'next', 'vue', 'frontend', 'ui', 'ux'],
       skills: [],
       scores: [],
     },
     {
-      name: 'Backend & API Engineering',
+      name: 'Backend & APIs',
       keywords: ['node', 'express', 'python', 'java', 'c++', 'rest', 'api', 'graphql', 'backend', 'server', 'jwt', 'auth'],
       skills: [],
       scores: [],
     },
     {
-      name: 'Database & Data Storage',
+      name: 'Databases & Data',
       keywords: ['mongo', 'mongodb', 'sql', 'postgresql', 'mysql', 'database', 'redis', 'mongoose', 'data'],
       skills: [],
       scores: [],
     },
     {
-      name: 'DevOps & Cloud Systems',
-      keywords: ['docker', 'git', 'github', 'aws', 'ci/cd', 'cloud', 'devops', 'kubernetes', 'jira', 'azure'],
+      name: 'DevOps & Tooling',
+      keywords: ['docker', 'git', 'github', 'aws', 'ci/cd', 'cloud', 'devops', 'kubernetes', 'jira', 'azure', 'testing'],
       skills: [],
       scores: [],
     },
     {
-      name: 'Core Problem Solving & Architecture',
+      name: 'Core Engineering',
       keywords: ['algorithm', 'structure', 'system design', 'agile', 'project management', 'problem solving', 'scrum', 'documentation'],
       skills: [],
       scores: [],
@@ -68,10 +68,20 @@ function categorizeSkills(rawSkills) {
     })
 }
 
-export function SkillDashboard({ analysis, isAnalyzing = false, onNotify }) {
+export function SkillDashboard({
+  analysis,
+  extractedText,
+  fileName,
+  targetRole,
+  isAnalyzing = false,
+  onNotify,
+  onGoToInterview,
+  onGoToUpload,
+}) {
   const dashRef = useRef(null)
   const [animatedScore, setAnimatedScore] = useState(0)
   const [copiedIdx, setCopiedIdx] = useState(null)
+  const [copiedDoc, setCopiedDoc] = useState(false)
 
   const structuredSkills = analysis ? categorizeSkills(analysis.skills) : []
   const totalScoreSum = structuredSkills.reduce((acc, curr) => acc + curr.score, 0)
@@ -97,34 +107,21 @@ export function SkillDashboard({ analysis, isAnalyzing = false, onNotify }) {
       const counter = { val: 0 }
       gsap.to(counter, {
         val: readinessScore,
-        duration: 0.85,
+        duration: 0.8,
         ease: 'power2.out',
         onUpdate: () => setAnimatedScore(Math.round(counter.val)),
       })
 
       gsap.fromTo(
-        '.dash-bar-fill',
+        '.review-bar-fill',
         { scaleX: 0 },
-        {
-          scaleX: 1,
-          transformOrigin: 'left center',
-          duration: 0.7,
-          stagger: 0.08,
-          ease: 'power3.out',
-        }
+        { scaleX: 1, transformOrigin: 'left center', duration: 0.65, stagger: 0.08, ease: 'power3.out' }
       )
 
       gsap.fromTo(
-        '.dash-cascade',
+        '.review-comment',
         { y: 12, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.45,
-          stagger: 0.05,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-        }
+        { y: 0, opacity: 1, duration: 0.45, stagger: 0.07, ease: 'power2.out', clearProps: 'transform,opacity' }
       )
     }, dashRef)
 
@@ -139,69 +136,47 @@ export function SkillDashboard({ analysis, isAnalyzing = false, onNotify }) {
     setTimeout(() => setCopiedIdx(null), 2000)
   }
 
+  function handleCopyDoc() {
+    if (!extractedText) return
+    navigator.clipboard?.writeText(extractedText)
+    setCopiedDoc(true)
+    onNotify?.('Resume text copied to clipboard.')
+    setTimeout(() => setCopiedDoc(false), 2000)
+  }
+
   if (isAnalyzing) {
     return (
-      <section id="dashboard" className="mx-auto max-w-6xl px-6 py-16">
-        <div className="mb-8 border-b border-[var(--border)] pb-4">
-          <h2 className="font-display text-2xl font-bold text-[var(--text)]">
-            Skill &amp; ATS Dossier
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Evaluating resume competencies and role alignment…
-          </p>
+      <div className="mx-auto max-w-5xl grid gap-6 lg:grid-cols-12 animate-pulse">
+        <div className="h-[460px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 lg:col-span-6" />
+        <div className="space-y-4 lg:col-span-6">
+          <div className="h-36 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
+          <div className="h-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
+          <div className="h-32 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
         </div>
-
-        <div className="grid border border-[var(--border)] bg-[var(--surface)] p-6 lg:grid-cols-12 animate-pulse">
-          <div className="space-y-4 lg:col-span-7 lg:pr-6">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="space-y-2 py-2">
-                <div className="h-4 w-48 bg-[var(--surface-muted)]" />
-                <div className="h-1.5 w-full bg-[var(--surface-muted)]" />
-              </div>
-            ))}
-          </div>
-          <div className="mt-6 space-y-3 lg:col-span-5 lg:mt-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
-            <div className="h-10 w-28 bg-[var(--surface-muted)]" />
-            <div className="h-3 w-full bg-[var(--surface-muted)]" />
-            <div className="h-3 w-4/5 bg-[var(--surface-muted)]" />
-          </div>
-        </div>
-      </section>
+      </div>
     )
   }
 
   if (!analysis) {
     return (
-      <section id="dashboard" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <div className="mb-8 border-b border-[var(--border)] pb-4">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
-            Skill &amp; ATS Dossier
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Competency match, missing skills, ATS tips, and rewritten project bullets appear here.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-center justify-center border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-14 text-center">
-          <Upload className="mb-3 h-6 w-6 text-[var(--text-muted)]" />
-          <p className="font-display text-base font-semibold text-[var(--text)]">
-            No resume analyzed yet
-          </p>
-          <p className="mt-1.5 max-w-md text-xs text-[var(--text-muted)]">
-            Upload your PDF resume above to generate your competency breakdown, readiness score, and ATS improvements.
-          </p>
-          <a
-            href="#upload-section"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-            }}
-            className="mt-5 inline-flex items-center gap-2 bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-85"
+      <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-16 text-center shadow-sm">
+        <FileText className="mx-auto mb-3 h-8 w-8 text-[var(--text-muted)]" />
+        <h2 className="font-display text-lg font-semibold text-[var(--text)]">
+          No resume reviewed yet
+        </h2>
+        <p className="mx-auto mt-1.5 max-w-md text-xs text-[var(--text-muted)]">
+          Upload a PDF resume in Stage 1 to inspect your document alongside inline AI skill scores and bullet rewrites.
+        </p>
+        {onGoToUpload && (
+          <button
+            type="button"
+            onClick={onGoToUpload}
+            className="mt-5 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition-opacity hover:opacity-90"
           >
-            Upload Resume
-          </a>
-        </div>
-      </section>
+            Go to Upload
+          </button>
+        )}
+      </div>
     )
   }
 
@@ -210,176 +185,145 @@ export function SkillDashboard({ analysis, isAnalyzing = false, onNotify }) {
     new Set([...(analysis.weaknesses || []), ...(analysis.missingSkills || [])])
   )
   const recommendations = (analysis.recommendations || []).map((rec, idx) => ({
-    step: String(idx + 1).padStart(2, '0'),
+    step: idx + 1,
     title: typeof rec === 'string' ? rec : rec.title || rec.recommendation || 'Recommendation',
   }))
 
   return (
-    <section id="dashboard" ref={dashRef} className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-      <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
-            Skill &amp; ATS Dossier
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Structured competency breakdown generated from your uploaded resume.
-          </p>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono-tech text-xs uppercase tracking-wider text-[var(--text-muted)]">
-            Readiness
-          </span>
-          <span className="font-mono-tech text-2xl font-bold text-[var(--accent)]">
-            {animatedScore}%
-          </span>
-        </div>
-      </div>
+    <div ref={dashRef} className="mx-auto max-w-5xl space-y-6">
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* Left: Annotated Paper Resume Document */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm lg:col-span-6 lg:sticky lg:top-24">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                <p className="truncate text-sm font-semibold text-[var(--text)]">
+                  {fileName || 'resume.pdf'}
+                </p>
+              </div>
+              {targetRole && (
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  Target: {targetRole}
+                </p>
+              )}
+            </div>
 
-      {/* Primary Dossier Grid */}
-      <div className="grid border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
-        {/* Competency Domains */}
-        <div className="border-b border-[var(--border)] p-6 lg:col-span-7 lg:border-r lg:border-b-0">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Competency Domains
-            </h3>
-            <span className="font-mono-tech text-xs text-[var(--text-muted)]">
-              {structuredSkills.length} domains
-            </span>
+            {extractedText && (
+              <button
+                type="button"
+                onClick={handleCopyDoc}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+              >
+                {copiedDoc ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Text
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
-          <div className="mt-5 divide-y divide-[var(--border)]">
-            {structuredSkills.map((domain) => (
-              <div
-                key={domain.name}
-                className="dash-cascade border-l-2 border-transparent py-4 pl-0 transition-all duration-150 first:pt-0 last:pb-0 hover:border-[var(--accent)] hover:pl-3"
-              >
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="text-sm font-semibold text-[var(--text)]">{domain.name}</span>
-                  <span className="font-mono-tech text-sm font-semibold tabular-nums text-[var(--text)]">
-                    {domain.score}%
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full bg-[var(--surface-muted)]">
-                  <div
-                    className="dash-bar-fill h-full bg-[var(--accent)]"
-                    style={{ width: `${domain.score}%` }}
-                  />
-                </div>
-                {domain.subSkills.length > 0 && (
-                  <p className="mt-2 font-mono-tech text-[11px] text-[var(--text-muted)]">
+          <div className="max-h-[620px] overflow-y-auto px-6 py-5">
+            {extractedText ? (
+              <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[var(--text-muted)]">
+                {extractedText}
+              </pre>
+            ) : (
+              <p className="text-xs text-[var(--text-muted)]">
+                Loaded from saved history. Skills, gaps, and bullet suggestions are shown on the right.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Inline Review Comments & Suggestions */}
+        <div className="space-y-4 lg:col-span-6">
+          {/* Readiness & Competency Match */}
+          <div className="review-comment rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium text-[var(--text-muted)]">
+                  Overall Readiness
+                </p>
+                <h2 className="mt-0.5 font-display text-2xl font-bold text-[var(--text)]">
+                  {animatedScore}% Match
+                </h2>
+              </div>
+              <span className="rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 font-mono-tech text-xs font-semibold text-[var(--accent)]">
+                {structuredSkills.length} Domains
+              </span>
+            </div>
+
+            <div className="mt-5 space-y-3.5">
+              {structuredSkills.map((domain) => (
+                <div key={domain.name}>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--text)]">{domain.name}</span>
+                    <span className="font-mono-tech font-medium text-[var(--text-muted)]">
+                      {domain.score}%
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div
+                      className="review-bar-fill h-full rounded-full bg-[var(--accent)]"
+                      style={{ width: `${domain.score}%` }}
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                     {domain.subSkills.join(' · ')}
                   </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Strengths, Gaps & Roadmap */}
-        <div className="flex flex-col divide-y divide-[var(--border)] lg:col-span-5">
-          <div className="p-6">
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Verified Strengths
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs text-[var(--text)]">
-              {strengths.map((s) => (
-                <li key={s} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                  <span>{s}</span>
-                </li>
+                </div>
               ))}
-            </ul>
-          </div>
-
-          <div className="p-6">
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Focus Areas &amp; Missing Skills
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
-              {weaknesses.map((w) => (
-                <li key={w} className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-                  <span>{w}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="p-6">
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Preparation Roadmap
-            </h3>
-            <ol className="mt-3 space-y-2.5 text-xs">
-              {recommendations.map((r) => (
-                <li key={r.step} className="flex items-baseline gap-2.5">
-                  <span className="font-mono-tech text-[11px] font-semibold text-[var(--accent)]">
-                    {r.step}
-                  </span>
-                  <span className="text-[var(--text)]">{r.title}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </div>
-
-      {/* ATS Tips & Bullet Rewrites */}
-      {(analysis.atsTips?.length > 0 || analysis.bulletImprovements?.length > 0) && (
-        <div className="mt-6 grid border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
-          {analysis.atsTips?.length > 0 && (
-            <div className="border-b border-[var(--border)] p-6 lg:col-span-5 lg:border-r lg:border-b-0">
-              <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                ATS Optimization Tips
-              </h3>
-              <ul className="mt-4 space-y-3 text-xs leading-relaxed text-[var(--text-muted)]">
-                {analysis.atsTips.map((tip, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                    <span>{tip}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
-          )}
+          </div>
 
+          {/* Inline Bullet Rewrites */}
           {analysis.bulletImprovements?.length > 0 && (
-            <div className="p-6 lg:col-span-7">
-              <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Resume Bullet Rewrites
-              </h3>
-              <div className="mt-4 divide-y divide-[var(--border)]">
+            <div className="review-comment rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+              <div className="mb-4 flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                <h3 className="font-display text-sm font-bold text-[var(--text)]">
+                  Suggested Bullet Rewrites
+                </h3>
+              </div>
+
+              <div className="space-y-4">
                 {analysis.bulletImprovements.map((item, idx) => (
                   <div
                     key={idx}
-                    className="dash-cascade border-l-2 border-transparent py-4 pl-0 transition-all duration-150 first:pt-0 last:pb-0 hover:border-[var(--accent)] hover:pl-3"
+                    className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-xs"
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-2 text-xs leading-relaxed">
-                        {item.original && (
-                          <p className="text-[var(--text-muted)] line-through">{item.original}</p>
-                        )}
-                        <p className="border-l-2 border-[var(--accent)] pl-3 font-medium text-[var(--text)]">
-                          {item.improved}
-                        </p>
-                        {item.reason && (
-                          <p className="text-[var(--text-muted)]">{item.reason}</p>
-                        )}
-                      </div>
+                    {item.original && (
+                      <p className="text-[var(--text-muted)] line-through">{item.original}</p>
+                    )}
+                    <p className="mt-2 font-medium leading-relaxed text-[var(--text)]">
+                      {item.improved}
+                    </p>
+                    {item.reason && (
+                      <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{item.reason}</p>
+                    )}
+                    <div className="mt-3 flex justify-end">
                       <button
                         type="button"
                         onClick={() => handleCopyBullet(item.improved, idx)}
-                        className="inline-flex shrink-0 items-center gap-1 border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] active:scale-95"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
                       >
                         {copiedIdx === idx ? (
                           <>
-                            <Check className="h-3 w-3 text-[var(--accent)]" />
+                            <Check className="h-3 w-3 text-[var(--success)]" />
                             Copied
                           </>
                         ) : (
                           <>
                             <Copy className="h-3 w-3" />
-                            Copy
+                            Copy rewrite
                           </>
                         )}
                       </button>
@@ -389,8 +333,89 @@ export function SkillDashboard({ analysis, isAnalyzing = false, onNotify }) {
               </div>
             </div>
           )}
+
+          {/* Strengths & Missing Skills */}
+          <div className="review-comment grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[var(--success)]">
+                Strengths
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
+                {strengths.map((s) => (
+                  <li key={s} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-amber-500">
+                Gaps to Address
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
+                {weaknesses.map((w) => (
+                  <li key={w} className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <span>{w}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* ATS Tips & Roadmap */}
+          {(analysis.atsTips?.length > 0 || recommendations.length > 0) && (
+            <div className="review-comment rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+              {analysis.atsTips?.length > 0 && (
+                <div>
+                  <h3 className="font-display text-sm font-bold text-[var(--text)]">
+                    ATS Optimization Notes
+                  </h3>
+                  <ul className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
+                    {analysis.atsTips.map((tip, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {recommendations.length > 0 && (
+                <div className={analysis.atsTips?.length > 0 ? 'mt-5 border-t border-[var(--border)] pt-5' : ''}>
+                  <h3 className="font-display text-sm font-bold text-[var(--text)]">
+                    Action Plan
+                  </h3>
+                  <ol className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
+                    {recommendations.map((r) => (
+                      <li key={r.step} className="flex items-baseline gap-2.5">
+                        <span className="font-mono-tech text-[11px] font-semibold text-[var(--accent)]">
+                          0{r.step}
+                        </span>
+                        <span className="text-[var(--text)]">{r.title}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
+          )}
+
+          {onGoToInterview && (
+            <button
+              type="button"
+              onClick={onGoToInterview}
+              className="review-comment flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] shadow-xs transition-opacity hover:opacity-90 active:scale-[0.99]"
+            >
+              Continue to Mock Interview
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
         </div>
-      )}
-    </section>
+      </div>
+    </div>
   )
 }
