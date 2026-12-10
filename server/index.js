@@ -19,19 +19,31 @@ app.use((req, res, next) => {
   next();
 });
 
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000,http://localhost:5173")
+const defaultOrigins = [
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "https://prep-ai-opal-three.vercel.app"
+];
+
+const envOrigins = (process.env.CLIENT_URL || "")
   .split(",")
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/$/, ""))
   .filter(Boolean);
+
+const allowedOrigins = new Set([...defaultOrigins, ...envOrigins]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/$/, "");
+      if (allowedOrigins.has(cleanOrigin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)) {
         return callback(null, true);
       }
       return callback(new Error("Not allowed by CORS"));
-    }
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
   })
 );
 
