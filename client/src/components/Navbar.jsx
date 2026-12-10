@@ -1,111 +1,137 @@
 import { useState } from 'react'
-import { BrainCircuit, Menu, X, ArrowRight, User as UserIcon, LogOut } from 'lucide-react'
+import { Menu, X, Sun, Moon, LogOut, User as UserIcon } from 'lucide-react'
 
 const links = [
-  { label: 'Home', href: '#home' },
-  { label: 'Features', href: '#features' },
-  { label: 'Dashboard', href: '#dashboard' },
-  { label: 'Practice', href: '#practice' },
+  { label: 'Upload', href: '#upload-section' },
+  { label: 'Analysis', href: '#dashboard' },
+  { label: 'Interview', href: '#practice' },
+  { label: 'FAQ', href: '#faq' },
 ]
 
-export function Navbar({ user, onOpenAuth, onLogout }) {
+export function Navbar({ theme, onToggleTheme, user, onOpenAuth, onLogout }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-4">
-      <nav className="flex w-full max-w-6xl items-center justify-between gap-4 rounded-full border border-[#27272a] bg-[#121215]/70 px-3 py-2.5 backdrop-blur-xl">
-        {/* Left: Logo */}
-        <a href="#home" className="flex items-center gap-2.5 pl-1">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#27272a] bg-white text-black">
-            <BrainCircuit className="h-5 w-5" strokeWidth={2} />
-          </span>
-          <span className="font-display text-lg font-bold tracking-tight text-white">
+    <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--bg)]">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+
+      <nav
+        aria-label="Primary"
+        className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4"
+      >
+        <a href="#home" className="flex items-center gap-2.5">
+          <span className="inline-block h-2.5 w-2.5 bg-[var(--accent)]" />
+          <span className="font-display text-base font-bold tracking-tight text-[var(--text)]">
             PrepAI
           </span>
         </a>
 
-        {/* Center: Pill nav */}
-        <div className="hidden items-center gap-1 rounded-full border border-[#27272a] bg-[#09090b]/50 p-1 md:flex">
+        <div className="hidden items-center gap-6 md:flex">
           {links.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              className="rounded-full px-4 py-1.5 text-sm font-medium text-[#a1a1aa] transition-colors hover:bg-[#27272a] hover:text-white"
+              className="text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
             >
               {link.label}
             </a>
           ))}
+          {user && (
+            <a
+              href="#history"
+              className="text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+            >
+              History
+            </a>
+          )}
         </div>
 
-        {/* Right: Auth User Badge or Sign In CTA */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title="Toggle theme (T)"
+            className="flex h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)] active:scale-95"
+          >
+            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          </button>
+
           {user ? (
             <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-1.5 rounded-full border border-[#27272a] bg-[#18181b] px-3.5 py-1.5 text-xs font-semibold text-white sm:flex">
-                <UserIcon className="h-3.5 w-3.5 text-[#a1a1aa]" />
+              <span className="hidden items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:inline-flex">
+                <UserIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
                 {user.name}
               </span>
               <button
                 type="button"
                 onClick={onLogout}
-                title="Log Out"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#27272a] bg-[#18181b] text-[#a1a1aa] transition-colors hover:bg-red-500/10 hover:text-red-400"
+                title="Sign Out"
+                aria-label="Sign Out"
+                className="flex h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:border-red-500/40 hover:text-red-500 active:scale-95"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="flex items-center gap-2 rounded-full border border-[#27272a] bg-[#18181b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#27272a]"
+              className="hidden border border-[var(--text)] bg-[var(--text)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-85 active:scale-[0.98] sm:inline-block"
             >
               Sign In
             </button>
           )}
 
-          <a
-            href="#practice"
-            className="hidden items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black transition-all hover:opacity-90 sm:flex"
-          >
-            Start Practice
-            <ArrowRight className="h-4 w-4" />
-          </a>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#27272a] text-white md:hidden"
-            aria-label="Toggle menu"
+            className="flex h-8 w-8 items-center justify-center border border-[var(--border)] text-[var(--text)] md:hidden"
+            aria-label="Toggle navigation menu"
+            aria-expanded={open}
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </nav>
 
       {open && (
-        <div className="absolute top-20 left-4 right-4 flex flex-col gap-1 rounded-2xl border border-[#27272a] bg-[#121215] p-3 backdrop-blur-xl md:hidden">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#a1a1aa] transition-colors hover:bg-[#27272a] hover:text-white"
-            >
-              {link.label}
-            </a>
-          ))}
-          {!user && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false)
-                onOpenAuth()
-              }}
-              className="mt-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black"
-            >
-              Sign In / Register
-            </button>
-          )}
+        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-4 md:hidden">
+          <div className="flex flex-col gap-2">
+            {links.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="py-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+              >
+                {link.label}
+              </a>
+            ))}
+            {user && (
+              <a
+                href="#history"
+                onClick={() => setOpen(false)}
+                className="py-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+              >
+                History
+              </a>
+            )}
+            {!user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onOpenAuth()
+                }}
+                className="mt-2 bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--bg)]"
+              >
+                Sign In / Register
+              </button>
+            )}
+          </div>
         </div>
       )}
     </header>

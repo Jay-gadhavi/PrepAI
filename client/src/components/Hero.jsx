@@ -1,55 +1,89 @@
-import { Upload, Play, Sparkles } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import gsap from 'gsap'
+import { ArrowRight, FileText } from 'lucide-react'
 
 export function Hero() {
+  const heroRef = useRef(null)
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (prefersReducedMotion) return
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      tl.from('.hero-reveal', {
+        y: 18,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        clearProps: 'transform,opacity',
+      }).from(
+        '.hero-rule',
+        {
+          scaleX: 0,
+          transformOrigin: 'left center',
+          duration: 0.65,
+          clearProps: 'transform',
+        },
+        '-=0.35'
+      )
+    }, heroRef)
+
+    return () => ctx.revert()
+  }, [])
+
   return (
     <section
       id="home"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pt-28 pb-16"
+      ref={heroRef}
+      className="relative overflow-hidden border-b border-[var(--border)]"
     >
-      {/* Background detail */}
-      <div className="pointer-events-none absolute inset-0 bg-dot-matrix mask-fade-b" aria-hidden />
-      <div
-        className="pointer-events-none absolute inset-0 bg-grid-lines opacity-60 mask-fade-b"
-        aria-hidden
-      />
 
-      <div className="relative z-10 flex max-w-4xl flex-col items-center text-center">
-        <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#27272a] bg-[#121215]/70 px-4 py-1.5 text-xs font-medium tracking-wide text-[#a1a1aa] backdrop-blur">
-          <Sparkles className="h-3.5 w-3.5 text-white" />
-          Powered by real-time Groq AI
-        </span>
+      <div className="relative mx-auto max-w-6xl px-6 py-16 lg:py-24">
+        <div className="max-w-3xl">
+          <p className="hero-reveal font-mono-tech text-xs uppercase tracking-widest text-[var(--accent)]">
+            Resume &amp; Interview Readiness
+          </p>
 
-        <h1 className="font-display text-balance text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl md:text-7xl">
-          Master Every Technical & HR Interview with AI.
-        </h1>
+          <h1 className="hero-reveal mt-4 font-display text-balance text-4xl font-bold tracking-tight text-[var(--text)] sm:text-5xl lg:text-6xl lg:leading-[1.06]">
+            Know what a hiring team will ask before you walk in.
+          </h1>
 
-        <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-[#a1a1aa]">
-          Upload your resume, detect your skill gaps, and practice with real-time Groq AI feedback.
-        </p>
+          <div className="hero-rule my-7 h-px w-24 bg-[var(--border-strong)]" />
 
-        <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-          <a
-            href="#upload-section"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-            }}
-            className="group flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-black transition-all hover:opacity-90"
-          >
-            <Upload className="h-4 w-4" />
-            Upload Resume
-          </a>
-          <a
-            href="#practice"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-            }}
-            className="flex items-center gap-2 rounded-full border border-[#27272a] bg-transparent px-7 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#27272a]"
-          >
-            <Play className="h-4 w-4" />
-            Try Demo
-          </a>
+          <p className="hero-reveal max-w-xl text-pretty text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">
+            Upload your PDF resume and optional job description. PrepAI benchmarks your skills,
+            rewrites weak project bullets for ATS, and runs role-specific mock rounds.
+          </p>
+
+          <div className="hero-reveal mt-8 flex flex-wrap items-center gap-3">
+            <a
+              href="#upload-section"
+              onClick={(e) => {
+                e.preventDefault()
+                document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }}
+              className="inline-flex items-center gap-2 bg-[var(--text)] px-5 py-3 text-sm font-semibold text-[var(--bg)] transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+            >
+              <FileText className="h-4 w-4" />
+              Upload Resume (PDF)
+            </a>
+
+            <a
+              href="#dashboard"
+              onClick={(e) => {
+                e.preventDefault()
+                document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+              className="inline-flex items-center gap-2 border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-3 text-sm font-semibold text-[var(--text)] transition-all duration-150 hover:bg-[var(--surface-muted)] active:scale-[0.98]"
+            >
+              View Analysis
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
         </div>
       </div>
     </section>

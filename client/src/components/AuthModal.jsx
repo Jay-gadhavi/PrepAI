@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { X, Lock, Mail, User as UserIcon, Loader2, AlertCircle } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import gsap from 'gsap'
+import { X, Lock, Mail, User as UserIcon, Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { API_BASE_URL } from '../api'
 
 export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
@@ -7,8 +8,24 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    if (!isOpen || !dialogRef.current) return
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) return
+
+    gsap.fromTo(
+      dialogRef.current,
+      { scale: 0.96, y: 10, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.25, ease: 'power2.out', clearProps: 'transform,opacity' }
+    )
+  }, [isOpen])
 
   if (!isOpen) return null
 
@@ -50,34 +67,41 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md">
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#27272a] bg-[#121215] p-8 shadow-2xl">
-        {/* Close Button */}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+    >
+      <div
+        ref={dialogRef}
+        className="relative w-full max-w-md border border-[var(--border-strong)] bg-[var(--surface)] p-8 shadow-xl"
+      >
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 flex h-8 w-8 items-center justify-center rounded-full border border-[#27272a] text-[#a1a1aa] transition-colors hover:bg-[#27272a] hover:text-white"
+          aria-label="Close modal"
+          className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center border border-[var(--border)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
         >
           <X className="h-4 w-4" />
         </button>
 
-        {/* Modal Header */}
-        <div className="mb-6 text-center">
-          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#a1a1aa]">
-            Candidate Portal
-          </span>
-          <h2 className="mt-2 font-display text-2xl font-bold text-white">
-            {isSignUp ? 'Create Candidate Account' : 'Welcome Back'}
+        <div className="mb-6">
+          <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[var(--accent)]">
+            Candidate Account
+          </p>
+          <h2 id="auth-modal-title" className="mt-1.5 font-display text-2xl font-bold text-[var(--text)]">
+            {isSignUp ? 'Create Account' : 'Sign In'}
           </h2>
-          <p className="mt-1 text-xs text-[#a1a1aa]">
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
             {isSignUp
-              ? 'Save your resumes & track mock interview progress.'
-              : 'Sign in to access your interview roadmap and scores.'}
+              ? 'Save your resume analyses and track mock interview progress.'
+              : 'Access your saved analyses and past interview rounds.'}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-400">
+          <div className="mb-4 flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-500">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -86,55 +110,69 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {isSignUp && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#a1a1aa]">Full Name</label>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
+                Full Name
+              </label>
               <div className="relative">
-                <UserIcon className="absolute top-3 left-3.5 h-4 w-4 text-[#a1a1aa]" />
+                <UserIcon className="absolute top-3 left-3 h-4 w-4 text-[var(--text-muted)]" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="John Doe"
-                  className="w-full rounded-xl border border-[#27272a] bg-[#09090b] py-2.5 pr-4 pl-10 text-sm text-white placeholder:text-[#a1a1aa] focus:border-white focus:outline-none"
+                  placeholder="Jay Gadhavi"
+                  className="w-full border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-3 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#a1a1aa]">Email Address</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
+              Email Address
+            </label>
             <div className="relative">
-              <Mail className="absolute top-3 left-3.5 h-4 w-4 text-[#a1a1aa]" />
+              <Mail className="absolute top-3 left-3 h-4 w-4 text-[var(--text-muted)]" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full rounded-xl border border-[#27272a] bg-[#09090b] py-2.5 pr-4 pl-10 text-sm text-white placeholder:text-[#a1a1aa] focus:border-white focus:outline-none"
+                className="w-full border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-3 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#a1a1aa]">Password</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
+              Password
+            </label>
             <div className="relative">
-              <Lock className="absolute top-3 left-3.5 h-4 w-4 text-[#a1a1aa]" />
+              <Lock className="absolute top-3 left-3 h-4 w-4 text-[var(--text-muted)]" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#27272a] bg-[#09090b] py-2.5 pr-4 pl-10 text-sm text-white placeholder:text-[#a1a1aa] focus:border-white focus:outline-none"
+                className="w-full border border-[var(--border)] bg-[var(--bg)] py-2.5 pr-10 pl-9 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text)] focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute top-2.5 right-2.5 p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-white py-3 text-sm font-semibold text-black transition-all hover:opacity-90 disabled:opacity-50"
+            className="mt-2 flex w-full items-center justify-center gap-2 bg-[var(--text)] py-2.5 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-85 active:scale-[0.99] disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -146,7 +184,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           </button>
         </form>
 
-        <div className="mt-6 text-center text-xs text-[#a1a1aa]">
+        <div className="mt-6 border-t border-[var(--border)] pt-4 text-center text-xs text-[var(--text-muted)]">
           {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
           <button
             type="button"
@@ -154,7 +192,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               setIsSignUp(!isSignUp)
               setError(null)
             }}
-            className="font-medium text-white underline underline-offset-4"
+            className="font-semibold text-[var(--text)] underline underline-offset-4"
           >
             {isSignUp ? 'Sign In' : 'Create One'}
           </button>
