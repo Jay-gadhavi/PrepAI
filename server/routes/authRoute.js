@@ -8,7 +8,10 @@ const { protect } = require("../middleware/authMiddleware");
 const router = express.Router();
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || "prepai_super_secret_jwt_key_2026", {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET environment variable is required.");
+  }
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: "30d"
   });
 };
@@ -17,7 +20,7 @@ const generateToken = (id) => {
 // @desc    Register a new user candidate
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: "Please enter name, email, and password." });
@@ -32,7 +35,7 @@ router.post("/register", async (req, res) => {
       name,
       email,
       password,
-      role: role || "candidate"
+      role: "candidate"
     });
 
     const token = generateToken(user._id);

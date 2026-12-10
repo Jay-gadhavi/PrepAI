@@ -1,28 +1,37 @@
 import { useState, useEffect } from 'react'
-import { Terminal, Mic, Send, Check, Sparkles, ChevronRight, Loader2, MicOff } from 'lucide-react'
-
-const defaultQuestions = [
-  'Explain how you would design a rate limiter for a public API. What algorithm would you choose and why?',
-  'Walk me through a project where you solved a difficult performance bottleneck in frontend or backend code.',
-  'How do you manage state across complex components in a React application?',
-  'What are the key trade-offs between SQL (relational) and NoSQL (document) databases?',
-  'Describe a situation where you had a disagreement on architecture with a team member and how you resolved it.',
-]
+import { Terminal, Mic, Send, Check, Sparkles, ChevronRight, Loader2, MicOff, Upload, AlertCircle } from 'lucide-react'
+import { API_BASE_URL } from '../api'
 
 export function MockInterview({ questions, analysisId }) {
-  const isCustomQuestions = Boolean(questions && questions.length > 0)
-  const activeQuestions = isCustomQuestions ? questions : defaultQuestions
+  const activeQuestions = Array.isArray(questions) ? questions : []
+  const hasQuestions = activeQuestions.length > 0
   const [currentIdx, setCurrentIdx] = useState(0)
   const [answer, setAnswer] = useState('')
   const [isEvaluating, setIsEvaluating] = useState(false)
+  const [evalError, setEvalError] = useState(null)
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(null)
   const [verdict, setVerdict] = useState(null)
   const [feedback, setFeedback] = useState([])
   const [isListening, setIsListening] = useState(false)
   const [recognition, setRecognition] = useState(null)
+  const [roundResults, setRoundResults] = useState([])
+  const [roundSummary, setRoundSummary] = useState(null)
+  const [isSummarizing, setIsSummarizing] = useState(false)
 
-  const currentQuestion = activeQuestions[currentIdx % activeQuestions.length]
+  const currentQuestion = hasQuestions ? activeQuestions[currentIdx % activeQuestions.length] : ''
+
+  useEffect(() => {
+    setCurrentIdx(0)
+    setAnswer('')
+    setSubmitted(false)
+    setScore(null)
+    setVerdict(null)
+    setFeedback([])
+    setEvalError(null)
+    setRoundResults([])
+    setRoundSummary(null)
+  }, [questions])
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -30,15 +39,20 @@ export function MockInterview({ questions, analysisId }) {
       if (SpeechRecognition) {
         const rec = new SpeechRecognition()
         rec.continuous = true
-        rec.interimResults = true
+        rec.interimResults = false
         rec.lang = 'en-US'
 
         rec.onresult = (event) => {
           let transcript = ''
           for (let i = event.resultIndex; i < event.results.length; i++) {
-            transcript += event.results[i][0].transcript
+            if (event.results[i].isFinal) {
+              transcript += event.results[i][0].transcript
+            }
           }
-          setAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript))
+          const trimmedTranscript = transcript.trim()
+          if (trimmedTranscript) {
+            setAnswer((prev) => (prev ? `${prev} ${trimmedTranscript}` : trimmedTranscript))
+          }
         }
 
         rec.onerror = (e) => {
@@ -51,6 +65,10 @@ export function MockInterview({ questions, analysisId }) {
         }
 
         setRecognition(rec)
+
+        return () => {
+          rec.stop()
+        }
       }
     }
   }, [])
@@ -71,7 +89,12 @@ export function MockInterview({ questions, analysisId }) {
 
   async function handleSubmit() {
     if (!answer.trim()) return
+    if (isListening && recognition) {
+      recognition.stop()
+      setIsListening(false)
+    }
     setIsEvaluating(true)
+    setEvalError(null)
     setSubmitted(false)
 
     const token = localStorage.getItem('prepai_token')
@@ -81,7 +104,7 @@ export function MockInterview({ questions, analysisId }) {
     }
 
     try {
-      const res = await fetch('http://localhost:5000/api/evaluate', {
+      const res = await fetch(`${API_BASE_URL}/api/evaluate`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -92,44 +115,105 @@ export function MockInterview({ questions, analysisId }) {
       })
 
       const data = await res.json()
-      if (data.success && data.evaluation) {
-        const evalScore = typeof data.evaluation.score === 'number' ? data.evaluation.score : 65
-        setScore(evalScore)
-        setVerdict(data.evaluation.verdict || (evalScore >= 75 ? 'Good' : evalScore >= 50 ? 'Needs Improvement' : 'Unsatisfactory'))
-        setFeedback(
-          Array.isArray(data.evaluation.feedback) && data.evaluation.feedback.length > 0
-            ? data.evaluation.feedback
-            : ['Answer evaluated. Add specific technical details and STAR metrics.']
-        )
-      } else {
-        setScore(35)
-        setVerdict('Unsatisfactory')
-        setFeedback([
-          'Evaluation server response incomplete.',
-          'Please ensure your answer directly addresses the technical concepts in the question.',
-        ])
+      if (!res.ok || !data.success || !data.evaluation) {
+        throw new Error(data.message || 'Unable to evaluate answer. Please try again.')
       }
+
+      const evalScore = typeof data.evaluation.score === 'number' ? data.evaluation.score : 65
+      const evalVerdict = data.evaluation.verdict || (evalScore >= 75 ? 'Good' : evalScore >= 50 ? 'Needs Improvement' : 'Unsatisfactory')
+      const evalFeedback =
+        Array.isArray(data.evaluation.feedback) && data.evaluation.feedback.length > 0
+          ? data.evaluation.feedback
+          : ['Answer evaluated. Add specific technical details and STAR metrics.']
+      setScore(evalScore)
+      setVerdict(evalVerdict)
+      setFeedback(evalFeedback)
+      setRoundResults((prev) => [
+        ...prev,
+        { question: currentQuestion, score: evalScore, verdict: evalVerdict, feedback: evalFeedback },
+      ])
+      setSubmitted(true)
     } catch (error) {
       console.error(error)
-      setScore(40)
-      setVerdict('Needs Improvement')
-      setFeedback([
-        'Evaluation parsed locally.',
-        'Detail your architectural choices, state management, and performance trade-offs.',
-      ])
+      setEvalError(error.message || 'Failed to connect to evaluation server.')
     } finally {
       setIsEvaluating(false)
-      setSubmitted(true)
     }
   }
 
   function handleNextQuestion() {
+    if (isListening && recognition) {
+      recognition.stop()
+      setIsListening(false)
+    }
     setSubmitted(false)
     setAnswer('')
     setScore(null)
     setVerdict(null)
     setFeedback([])
     setCurrentIdx((prev) => (prev + 1) % activeQuestions.length)
+  }
+
+  async function handleFinishRound() {
+    if (roundResults.length === 0) return
+    setIsSummarizing(true)
+    try {
+      const token = localStorage.getItem('prepai_token')
+      const headers = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+
+      const res = await fetch(`${API_BASE_URL}/api/interview-summary`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ results: roundResults }),
+      })
+      const data = await res.json()
+      if (res.ok && data.success && data.summary) {
+        setRoundSummary(data.summary)
+      }
+    } catch (err) {
+      console.error('Summary error:', err)
+    } finally {
+      setIsSummarizing(false)
+    }
+  }
+
+  if (!hasQuestions) {
+    return (
+      <section id="practice" className="mx-auto max-w-5xl px-6 py-20">
+        <div className="mb-10 max-w-2xl">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#a1a1aa]">
+            Live Practice
+          </span>
+          <h2 className="mt-3 font-display text-balance text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            Your AI mock interview terminal.
+          </h2>
+        </div>
+
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#27272a] bg-[#121215]/50 px-6 py-16 text-center">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#27272a] bg-[#09090b] text-[#a1a1aa]">
+            <Terminal className="h-5 w-5" />
+          </span>
+          <p className="font-display text-lg font-semibold text-white">
+            Upload your resume to start your mock interview
+          </p>
+          <p className="mt-2 max-w-md text-sm text-[#a1a1aa]">
+            Once your PDF resume is analyzed, tailored technical and HR questions will appear here with real-time Groq AI evaluation.
+          </p>
+          <a
+            href="#upload-section"
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }}
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Upload Resume
+          </a>
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -139,12 +223,10 @@ export function MockInterview({ questions, analysisId }) {
           <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#a1a1aa]">
             Live Practice
           </span>
-          {isCustomQuestions && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-semibold text-emerald-400">
-              <Sparkles className="h-3 w-3" />
-              Tailored to Uploaded Resume
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-semibold text-emerald-400">
+            <Sparkles className="h-3 w-3" />
+            Tailored to Uploaded Resume
+          </span>
         </div>
         <h2 className="mt-3 font-display text-balance text-4xl font-bold tracking-tight text-white sm:text-5xl">
           Your AI mock interview terminal.
@@ -192,6 +274,13 @@ export function MockInterview({ questions, analysisId }) {
                 placeholder="Type your response, or click 'Voice answer' to speak aloud…"
                 className="w-full resize-none rounded-xl border border-[#27272a] bg-[#09090b] p-4 text-sm leading-relaxed text-white outline-none transition-colors placeholder:text-[#a1a1aa] focus:border-[#a1a1aa]"
               />
+              {evalError && (
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-400">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{evalError}</span>
+                </div>
+              )}
+
               <div className="mt-3 flex items-center justify-between">
                 <button
                   type="button"
@@ -288,6 +377,17 @@ export function MockInterview({ questions, analysisId }) {
                   Next Question
                   <ChevronRight className="h-4 w-4" />
                 </button>
+
+                {roundResults.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleFinishRound}
+                    disabled={isSummarizing}
+                    className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+                  >
+                    {isSummarizing ? 'Generating Round Summary…' : `Finish & View Summary (${roundResults.length} answered)`}
+                  </button>
+                )}
               </>
             ) : (
               <div className="mt-4 flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-[#27272a] py-12 text-center">
@@ -302,6 +402,52 @@ export function MockInterview({ questions, analysisId }) {
           </div>
         </div>
       </div>
+
+      {roundSummary && (
+        <div className="mt-6 rounded-3xl border border-[#27272a] bg-[#18181b] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272a] pb-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-[#a1a1aa]">
+                Interview Round Summary
+              </p>
+              <h3 className="mt-1 font-display text-2xl font-bold text-white">
+                {roundSummary.verdict} — {roundSummary.overallScore}%
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setRoundSummary(null)
+                setRoundResults([])
+                handleNextQuestion()
+              }}
+              className="rounded-full border border-[#27272a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#27272a]"
+            >
+              Start New Round
+            </button>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">Strengths</p>
+              <ul className="space-y-1.5 text-xs text-[#a1a1aa]">
+                {(roundSummary.strengths || []).map((s, i) => <li key={i}>• {s}</li>)}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Improvements</p>
+              <ul className="space-y-1.5 text-xs text-[#a1a1aa]">
+                {(roundSummary.improvements || []).map((s, i) => <li key={i}>• {s}</li>)}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white">Next Steps</p>
+              <ul className="space-y-1.5 text-xs text-[#a1a1aa]">
+                {(roundSummary.nextSteps || []).map((s, i) => <li key={i}>• {s}</li>)}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

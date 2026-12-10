@@ -15,11 +15,11 @@ if (!apiKey || apiKey === "gsk_your_groq_api_key_here") {
 
 async function testGroq() {
   try {
-    console.log("\n🔄 Calling Groq API (llama-3.3-70b-versatile)...");
+    console.log("\n🔄 Calling Groq API (openai/gpt-oss-120b)...");
     const response = await axios.post(
       "https://api.groq.com/openai/v1/chat/completions",
       {
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: "You are an AI assistant." },
           { role: "user", content: "Say 'Hello from Groq AI' in 5 words." }

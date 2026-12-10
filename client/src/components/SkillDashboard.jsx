@@ -1,25 +1,7 @@
-import { TrendingUp, AlertTriangle, Check, Circle, Layers } from 'lucide-react'
-
-const defaultSkills = [
-  { name: 'Frontend Architecture', score: 88, subSkills: ['React', 'JavaScript', 'HTML/CSS'] },
-  { name: 'Backend & API Engineering', score: 82, subSkills: ['Node.js', 'Express', 'REST APIs'] },
-  { name: 'Core Algorithms & Design', score: 75, subSkills: ['Data Structures', 'System Design'] },
-  { name: 'Database & Data Storage', score: 68, subSkills: ['MongoDB', 'SQL'] },
-  { name: 'DevOps & Cloud Systems', score: 60, subSkills: ['Git', 'Docker'] },
-]
-
-const defaultStrengths = ['JavaScript', 'React', 'Problem Solving', 'REST APIs', 'Git']
-const defaultWeaknesses = ['System Design', 'SQL Optimization', 'Docker & CI/CD', 'Cloud Architecture']
-
-const defaultRoadmap = [
-  { step: '01', title: 'Reinforce System Design', detail: 'Load balancing, caching, and DB sharding fundamentals.', done: true },
-  { step: '02', title: 'SQL Deep Dive', detail: 'Query optimization, indexing strategies, and complex joins.', done: false },
-  { step: '03', title: 'Cloud & Containerization', detail: 'Docker containerization and deployment pipelines.', done: false },
-  { step: '04', title: 'Mock Interview Rounds', detail: 'Timed sessions with live AI scoring.', done: false },
-]
+import { TrendingUp, AlertTriangle, Check, Circle, Layers, Upload } from 'lucide-react'
 
 function categorizeSkills(rawSkills) {
-  if (!rawSkills || rawSkills.length === 0) return defaultSkills
+  if (!rawSkills || rawSkills.length === 0) return []
 
   const domains = [
     {
@@ -69,7 +51,7 @@ function categorizeSkills(rawSkills) {
     }
   })
 
-  const activeDomains = domains
+  return domains
     .filter(d => d.skills.length > 0)
     .map(d => {
       const avg = Math.round(d.scores.reduce((a, b) => a + b, 0) / d.scores.length)
@@ -79,33 +61,67 @@ function categorizeSkills(rawSkills) {
         subSkills: d.skills
       }
     })
-
-  return activeDomains.length > 0 ? activeDomains : defaultSkills
 }
 
 export function SkillDashboard({ analysis }) {
-  const strengths = analysis?.strengths && analysis.strengths.length > 0 ? analysis.strengths : defaultStrengths
+  if (!analysis) {
+    return (
+      <section id="dashboard" className="mx-auto max-w-6xl px-6 py-20">
+        <div className="mb-10 max-w-2xl">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#a1a1aa]">
+            Skill Gap Analysis
+          </span>
+          <h2 className="mt-3 font-display text-balance text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            Know exactly where you stand.
+          </h2>
+        </div>
+
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#27272a] bg-[#121215]/50 px-6 py-16 text-center">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#27272a] bg-[#09090b] text-[#a1a1aa]">
+            <Upload className="h-5 w-5" />
+          </span>
+          <p className="font-display text-lg font-semibold text-white">
+            No resume analyzed yet
+          </p>
+          <p className="mt-2 max-w-md text-sm text-[#a1a1aa]">
+            Upload your PDF resume above to generate your competency breakdown, readiness score, ATS tips, and learning roadmap.
+          </p>
+          <a
+            href="#upload-section"
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }}
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Upload Resume
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  const strengths = Array.from(new Set(analysis.strengths || []))
 
   const rawWeaknesses = [
-    ...(analysis?.weaknesses || []),
-    ...(analysis?.missingSkills || []),
+    ...(analysis.weaknesses || []),
+    ...(analysis.missingSkills || []),
   ]
-  const weaknesses = rawWeaknesses.length > 0 ? Array.from(new Set(rawWeaknesses)) : defaultWeaknesses
+  const weaknesses = Array.from(new Set(rawWeaknesses))
 
-  const structuredSkills = categorizeSkills(analysis?.skills)
+  const structuredSkills = categorizeSkills(analysis.skills)
 
-  const recommendations = analysis?.recommendations && analysis.recommendations.length > 0
-    ? analysis.recommendations.map((rec, idx) => ({
-        step: String(idx + 1).padStart(2, '0'),
-        title: typeof rec === 'string' ? rec : (rec.title || rec.recommendation || 'Recommendation'),
-        detail: 'AI-generated recommendation based on your resume analysis.',
-        done: idx === 0,
-      }))
-    : defaultRoadmap
+  const recommendations = (analysis.recommendations || []).map((rec, idx) => ({
+    step: String(idx + 1).padStart(2, '0'),
+    title: typeof rec === 'string' ? rec : (rec.title || rec.recommendation || 'Recommendation'),
+    detail: 'AI-generated recommendation based on your resume analysis.',
+    done: idx === 0,
+  }))
 
   // Calculate overall readiness score
   const totalScoreSum = structuredSkills.reduce((acc, curr) => acc + curr.score, 0)
-  const readinessScore = Math.round(totalScoreSum / structuredSkills.length)
+  const readinessScore = structuredSkills.length > 0 ? Math.round(totalScoreSum / structuredSkills.length) : 0
   const strokeDashoffset = 2 * Math.PI * 42 * (1 - readinessScore / 100)
 
   return (
@@ -267,6 +283,47 @@ export function SkillDashboard({ analysis }) {
           </ol>
         </div>
       </div>
+
+      {(analysis?.atsTips?.length > 0 || analysis?.bulletImprovements?.length > 0) && (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {analysis?.atsTips?.length > 0 && (
+            <div className="rounded-2xl border border-[#27272a] bg-[#18181b] p-6">
+              <h3 className="mb-4 font-display text-base font-semibold text-white">
+                ATS Optimization Tips
+              </h3>
+              <ul className="flex flex-col gap-2.5 text-sm text-[#a1a1aa]">
+                {analysis.atsTips.map((tip, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {analysis?.bulletImprovements?.length > 0 && (
+            <div className="rounded-2xl border border-[#27272a] bg-[#18181b] p-6">
+              <h3 className="mb-4 font-display text-base font-semibold text-white">
+                Resume Bullet Rewrites
+              </h3>
+              <div className="flex flex-col gap-3">
+                {analysis.bulletImprovements.map((item, idx) => (
+                  <div key={idx} className="rounded-xl border border-[#27272a] bg-[#09090b] p-3 text-xs">
+                    {item.original && (
+                      <p className="text-[#71717a] line-through">{item.original}</p>
+                    )}
+                    <p className="mt-1 font-medium text-emerald-400">{item.improved}</p>
+                    {item.reason && (
+                      <p className="mt-1 text-[#a1a1aa]">{item.reason}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   )
 }

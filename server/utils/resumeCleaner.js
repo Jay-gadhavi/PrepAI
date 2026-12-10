@@ -1,7 +1,7 @@
 /**
  * Clean and normalize raw extracted PDF text to conserve LLM tokens and remove noise.
  */
-function cleanResumeText(text, maxChars = 2500) {
+function cleanResumeText(text, maxChars = 4000) {
   if (!text) return "";
 
   let cleaned = text

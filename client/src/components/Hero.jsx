@@ -24,7 +24,7 @@ export function Hero() {
         </h1>
 
         <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-[#a1a1aa]">
-          Upload your resume, detect your skill gaps, and practice with real-time Gemini AI feedback.
+          Upload your resume, detect your skill gaps, and practice with real-time Groq AI feedback.
         </p>
 
         <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">

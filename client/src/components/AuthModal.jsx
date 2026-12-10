@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { X, Lock, Mail, User as UserIcon, Loader2, AlertCircle } from 'lucide-react'
+import { API_BASE_URL } from '../api'
 
 export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false)
@@ -20,7 +21,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     const body = isSignUp ? { name, email, password } : { email, password }
 
     try {
-      const res = await fetch(`http://localhost:5000${endpoint}`, {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { UploadCloud, FileText, CheckCircle2, Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { API_BASE_URL } from '../api'
 
 export function ResumeUpload({
   onAnalysisStart,
@@ -13,6 +14,10 @@ export function ResumeUpload({
   const [showPreview, setShowPreview] = useState(false)
   const [loadingStep, setLoadingStep] = useState(null)
   const [errorMsg, setErrorMsg] = useState(null)
+  const [targetRole, setTargetRole] = useState('')
+  const [jobDescription, setJobDescription] = useState('')
+  const [interviewMode, setInterviewMode] = useState('mixed')
+  const [difficulty, setDifficulty] = useState('mid')
   const inputRef = useRef(null)
 
   async function handleFiles(files) {
@@ -29,7 +34,7 @@ export function ResumeUpload({
       const formData = new FormData()
       formData.append('resume', file)
 
-      const uploadRes = await fetch('http://localhost:5000/api/upload', {
+      const uploadRes = await fetch(`${API_BASE_URL}/api/upload`, {
         method: 'POST',
         body: formData,
       })
@@ -52,29 +57,45 @@ export function ResumeUpload({
       }
 
       const [analyzeRes, questionsRes] = await Promise.all([
-        fetch('http://localhost:5000/api/analyze', {
+        fetch(`${API_BASE_URL}/api/analyze`, {
           method: 'POST',
           headers,
-          body: JSON.stringify({ resumeText: extractedText, fileName: file.name }),
+          body: JSON.stringify({
+            resumeText: extractedText,
+            fileName: file.name,
+            targetRole,
+            jobDescription,
+          }),
         }),
-        fetch('http://localhost:5000/api/questions', {
+        fetch(`${API_BASE_URL}/api/questions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ resumeText: extractedText }),
+          body: JSON.stringify({
+            resumeText: extractedText,
+            targetRole,
+            mode: interviewMode,
+            difficulty,
+          }),
         }),
       ])
 
       const analyzeData = await analyzeRes.json()
       const questionsData = await questionsRes.json()
 
+      if (!analyzeRes.ok || !analyzeData.success || !analyzeData.analysis) {
+        throw new Error(analyzeData.message || 'Resume analysis failed. Please try again.')
+      }
+
       let parsedQuestions = []
-      if (Array.isArray(questionsData.questions)) {
-        parsedQuestions = questionsData.questions
-      } else if (typeof questionsData.questions === 'string') {
-        parsedQuestions = questionsData.questions
-          .split('\n')
-          .map((q) => q.replace(/^\d+[\.\)]\s*/, '').trim())
-          .filter((q) => q.length > 5)
+      if (questionsRes.ok && questionsData.success) {
+        if (Array.isArray(questionsData.questions)) {
+          parsedQuestions = questionsData.questions
+        } else if (typeof questionsData.questions === 'string') {
+          parsedQuestions = questionsData.questions
+            .split('\n')
+            .map((q) => q.replace(/^\d+[\.\)]\s*/, '').trim())
+            .filter((q) => q.length > 5)
+        }
       }
 
       setLoadingStep(null)
@@ -98,6 +119,61 @@ export function ResumeUpload({
 
   return (
     <section id="upload-section" className="mx-auto max-w-4xl px-6 py-12 scroll-mt-24">
+      <div className="mb-4 grid gap-3 rounded-2xl border border-[#27272a] bg-[#121215]/70 p-4 sm:grid-cols-3">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+            Target Role (Optional)
+          </label>
+          <input
+            type="text"
+            value={targetRole}
+            onChange={(e) => setTargetRole(e.target.value)}
+            placeholder="e.g. Full Stack Engineer"
+            className="w-full rounded-xl border border-[#27272a] bg-[#09090b] px-3 py-2 text-xs text-white placeholder:text-[#71717a] focus:border-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+            Interview Mode
+          </label>
+          <select
+            value={interviewMode}
+            onChange={(e) => setInterviewMode(e.target.value)}
+            className="w-full rounded-xl border border-[#27272a] bg-[#09090b] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+          >
+            <option value="mixed">Mixed (Tech + HR)</option>
+            <option value="technical">Technical Only</option>
+            <option value="hr">HR / Behavioral Only</option>
+          </select>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+            Difficulty Level
+          </label>
+          <select
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value)}
+            className="w-full rounded-xl border border-[#27272a] bg-[#09090b] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+          >
+            <option value="junior">Junior</option>
+            <option value="mid">Mid-Level</option>
+            <option value="senior">Senior</option>
+          </select>
+        </div>
+        <div className="sm:col-span-3">
+          <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+            Job Description (Optional — for JD-matched gap analysis)
+          </label>
+          <textarea
+            rows={2}
+            value={jobDescription}
+            onChange={(e) => setJobDescription(e.target.value)}
+            placeholder="Paste a job description to tailor skill gaps, ATS tips, and questions..."
+            className="w-full resize-none rounded-xl border border-[#27272a] bg-[#09090b] px-3 py-2 text-xs text-white placeholder:text-[#71717a] focus:border-white focus:outline-none"
+          />
+        </div>
+      </div>
+
       <div
         role="button"
         tabIndex={0}
