@@ -4,6 +4,18 @@
 
 ---
 
+## Screenshots
+
+| 1. Upload & Job Description | 2. Document-Review Canvas |
+| :---: | :---: |
+| ![Upload Resume](docs/screenshots/01-upload.png) | ![Resume Review](docs/screenshots/02-resume-review.png) |
+
+| 3. Mock Interview & Evaluation | 4. AMOLED Dark Mode |
+| :---: | :---: |
+| ![Mock Interview](docs/screenshots/03-mock-interview.png) | ![AMOLED Dark Mode](docs/screenshots/04-dark-mode.png) |
+
+---
+
 ## Key Features
 
 - **In-Memory PDF Parsing & Validation:** Extracts and normalizes resume text via `multer.memoryStorage()` and `pdf-parse` with zero disk writes, rejecting non-resume or empty PDFs automatically.
@@ -133,9 +145,3 @@ Build the frontend for production:
 cd client
 npm run build
 ```
-
----
-
-## License
-
-This project is licensed under the MIT License.
